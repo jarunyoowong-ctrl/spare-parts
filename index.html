@@ -91,7 +91,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 <input id="phc" type="file" accept="image/*" capture="environment" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const BASE=[],BASE_DATE="",VER="SCAL PART MT Ver.017",VER_DATE="17/11/2026";
+const BASE=[],BASE_DATE="",VER="SCAL PART MT Ver.018",VER_DATE="17/11/2026";
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let parts=[],mode="text",shown=[],badge={},open=null,lib={},photoMap,admin=false,made=[],phCode=null,prev={},lowMode=false,allMode=false,allN=100,MACH=new Map(),MODEL=new Map();
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -203,7 +203,7 @@ async function live(){const[a,b]=await Promise.allSettled([getCsv(SHEET_STOCK),g
   if(b.status==="fulfilled"){const B=b.value,hr=B.find(r=>String(r[1]||"").trim().toLowerCase()==="item number");
    if(hr){const a=hr.findIndex(c=>/^\s*machine\s*$/i.test(c)),m2=hr.findIndex(c=>/^\s*model\s*$/i.test(c));const l2=hr.findIndex(c=>/^\s*minimum\s*$/i.test(c));if(a>0)mi=a;if(m2>0)pi=m2;if(l2>0)li=l2}
    let best=-1;for(let d=0;d<=2;d++){let n=0;for(const x of B)if(/^MT-?\d/i.test(cl(x[1]))&&/[A-Za-z]{2}\s*0*\d{2,4}/.test(String(x[mi-d]||"")))n++;if(n>best){best=n;bd=d}}
-   let mb=-1;for(let d=0;d<=1;d++){let n=0;for(const x of B){if(!/^MT-?\d/i.test(cl(x[1])))continue;const a=num(x[li-d]),b=num(x[li+1-d]),c=num(x[li+2-d]);if(a!=null&&b>0&&c!=null&&a<=c&&c<=b)n++}if(n>mb){mb=n;md=d}}}
+   let mb=-1;for(let d=0;d<=1;d++){let n=0;for(const x of B){if(!/^MT-?\d/i.test(cl(x[1])))continue;const a=num(x[li-d]),b=num(x[li+1-d]),c=num(x[li+2-d]);if(a!=null&&c!=null&&a<c&&c<b)n++}if(n>mb){mb=n;md=d}}}
   if(b.status==="fulfilled"){for(const x of b.value){const c=cl(x[1]);if(!/^MT-?\d/i.test(c))continue;nb++;const key=c.toUpperCase(),o=M.get(key)||{code:c,name:"",qty:null};
    o.name=cl(x[2])||o.name;o.status=cl(x[5]);o.reorder=x.slice(13,19).some(v=>/^\s*reorder\s*$/i.test(String(v||"")));o.min=num(x[li-md]);o.max=num(x[li+1-md]);o.mach=cl(x[mi-bd]);o.model=cl(x[pi-bd]);if(o.model==="0")o.model="";M.set(key,o)}}
   if(sd)src="stock";
