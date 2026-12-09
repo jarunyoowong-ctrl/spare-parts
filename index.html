@@ -91,7 +91,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 <input id="phc" type="file" accept="image/*" capture="environment" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const BASE=[],BASE_DATE="",VER="SCAL PART MT Ver.015",VER_DATE="17/11/2026";
+const BASE=[],BASE_DATE="",VER="SCAL PART MT Ver.017",VER_DATE="17/11/2026";
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let parts=[],mode="text",shown=[],badge={},open=null,lib={},photoMap,admin=false,made=[],phCode=null,prev={},lowMode=false,allMode=false,allN=100,MACH=new Map(),MODEL=new Map();
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -199,16 +199,17 @@ async function live(){const[a,b]=await Promise.allSettled([getCsv(SHEET_STOCK),g
    for(const x of all){const c=cl(x[0]);if(!/^MT-?\d/i.test(c))continue;na++;M.set(c.toUpperCase(),{code:c,name:cl(x[1]),status:"",qty:num(x[2])||0,po:num(x[5]),cost:num(x[27]),min:null,max:null})}
    for(let r=0;r<Math.min(3,all.length)&&!sd;r++)for(let k=0;k<all[r].length&&!sd;k++){if(/stock\s*date/i.test(String(all[r][k]||""))){const m=DRX.exec(String(all[r][k]))||DRX.exec(String(all[r][k+1]||""))||DRX.exec(String((all[r+1]||[])[k]||""));if(m)sd=m[0]}}
    if(!sd)for(let r=0;r<Math.min(3,all.length)&&!sd;r++)for(let k=36;k<all[r].length&&!sd;k++){const t=String(all[r][k]||"").trim();if(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(t))sd=t}}
-  let mi=27,pi=26,bd=0;
+  let mi=27,pi=26,bd=0,li=11,md=0;
   if(b.status==="fulfilled"){const B=b.value,hr=B.find(r=>String(r[1]||"").trim().toLowerCase()==="item number");
-   if(hr){const a=hr.findIndex(c=>/^\s*machine\s*$/i.test(c)),m2=hr.findIndex(c=>/^\s*model\s*$/i.test(c));if(a>0)mi=a;if(m2>0)pi=m2}
-   let best=-1;for(let d=0;d<=2;d++){let n=0;for(const x of B)if(/^MT-?\d/i.test(cl(x[1]))&&/[A-Za-z]{2}\s*0*\d{2,4}/.test(String(x[mi-d]||"")))n++;if(n>best){best=n;bd=d}}}
+   if(hr){const a=hr.findIndex(c=>/^\s*machine\s*$/i.test(c)),m2=hr.findIndex(c=>/^\s*model\s*$/i.test(c));const l2=hr.findIndex(c=>/^\s*minimum\s*$/i.test(c));if(a>0)mi=a;if(m2>0)pi=m2;if(l2>0)li=l2}
+   let best=-1;for(let d=0;d<=2;d++){let n=0;for(const x of B)if(/^MT-?\d/i.test(cl(x[1]))&&/[A-Za-z]{2}\s*0*\d{2,4}/.test(String(x[mi-d]||"")))n++;if(n>best){best=n;bd=d}}
+   let mb=-1;for(let d=0;d<=1;d++){let n=0;for(const x of B){if(!/^MT-?\d/i.test(cl(x[1])))continue;const a=num(x[li-d]),b=num(x[li+1-d]),c=num(x[li+2-d]);if(a!=null&&b>0&&c!=null&&a<=c&&c<=b)n++}if(n>mb){mb=n;md=d}}}
   if(b.status==="fulfilled"){for(const x of b.value){const c=cl(x[1]);if(!/^MT-?\d/i.test(c))continue;nb++;const key=c.toUpperCase(),o=M.get(key)||{code:c,name:"",qty:null};
-   o.name=cl(x[2])||o.name;o.status=cl(x[5]);o.reorder=x.slice(13,19).some(v=>/^\s*reorder\s*$/i.test(String(v||"")));o.max=num(x[11]);o.min=num(x[12]);o.mach=cl(x[mi-bd]);o.model=cl(x[pi-bd]);if(o.model==="0")o.model="";M.set(key,o)}}
+   o.name=cl(x[2])||o.name;o.status=cl(x[5]);o.reorder=x.slice(13,19).some(v=>/^\s*reorder\s*$/i.test(String(v||"")));o.min=num(x[li-md]);o.max=num(x[li+1-md]);o.mach=cl(x[mi-bd]);o.model=cl(x[pi-bd]);if(o.model==="0")o.model="";M.set(key,o)}}
   if(sd)src="stock";
   if(!sd&&b.status==="fulfilled")for(const x of b.value.slice(0,8)){const m=DRX.exec(String(x[8]||""));if(m){sd=m[0];src="gts";break}}
   const rows=[...M.values()];if(rows.length<50)throw new Error("too few rows");
-  {const t=new Date(),p2=n=>String(n).padStart(2,"0");$("#diag").textContent="ตรวจสอบ (แอดมิน): ดึงข้อมูลเมื่อ "+p2(t.getHours())+":"+p2(t.getMinutes())+":"+p2(t.getSeconds())+" · ชีตยอดคงเหลือ "+(a.status==="fulfilled"?na+" แถว":"โหลดไม่ได้")+" · ชีต MT-GTS "+(b.status==="fulfilled"?nb+" แถว":"โหลดไม่ได้")+" · วันที่ Stock: "+(sd||"ไม่พบ")+(src==="stock"?" (จากชีตยอดคงเหลือ)":src==="gts"?" (จากชีต MT-GTS)":"")}
+  {const t=new Date(),p2=n=>String(n).padStart(2,"0");$("#diag").textContent="ตรวจสอบ (แอดมิน): ดึงข้อมูลเมื่อ "+p2(t.getHours())+":"+p2(t.getMinutes())+":"+p2(t.getSeconds())+" · ชีตยอดคงเหลือ "+(a.status==="fulfilled"?na+" แถว":"โหลดไม่ได้")+" · ชีต MT-GTS "+(b.status==="fulfilled"?nb+" แถว":"โหลดไม่ได้")+" · วันที่ Stock: "+(sd||"ไม่พบ")+(src==="stock"?" (จากชีตยอดคงเหลือ)":src==="gts"?" (จากชีต MT-GTS)":"")+" · Min/Max อ่านจาก "+(md?"K/L (ข้อมูลเยื้อง 1 ช่อง)":"L/M")+" · Machine/Model: "+(bd?"เยื้อง "+bd+" ช่อง":"ตรง AA/AB")}
   const note=a.status!=="fulfilled"?" · ⚠ โหลดชีตยอดคงเหลือไม่สำเร็จ":b.status!=="fulfilled"?" · ⚠ โหลดชีตรายละเอียดไม่สำเร็จ":"";
   if(!note)ls.set("live_v7",{rows,sd,src,t:Date.now()});setLive(rows,sd,note,src)}
  catch(e){const c=ls.get("live_v7");if(c){setLive(c.rows,c.sd," · ออฟไลน์ ใช้ข้อมูลที่โหลดไว้ล่าสุด",c.src)}else $("#info").textContent="โหลดข้อมูลสต็อกจาก Google Sheets ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วกดรีเฟรชข้อมูล"}}
