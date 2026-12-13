@@ -91,7 +91,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 <input id="phc" type="file" accept="image/*" capture="environment" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const BASE=[],BASE_DATE="",VER="SCAL PART MT Ver.018",VER_DATE="17/11/2026";
+const BASE=[],BASE_DATE="",VER="SCAL PART MT Ver.019",VER_DATE="17/11/2026";
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let parts=[],mode="text",shown=[],badge={},open=null,lib={},photoMap,admin=false,made=[],phCode=null,prev={},lowMode=false,allMode=false,allN=100,MACH=new Map(),MODEL=new Map();
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -283,10 +283,10 @@ function valUpdate(){const el=$("#valSum");if(!el)return;
  if(!ls.get("gh_token")){el.textContent="💰 มูลค่าอะไหล่คงคลังรวม: เชื่อมต่อ GitHub token ในกรอบนี้เพื่อดู";return}
  let tot=0,n=0,noP=0;for(const p of parts){if(p.qty>0){if(p.cost>0){tot+=p.qty*p.cost;n++}else noP++}}
  el.innerHTML='💰 มูลค่าอะไหล่คงคลังรวม<b>฿'+tot.toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})+'</b>คำนวณจากยอดคงเหลือ (Physical inventory ไม่รวม PO) × ราคา/ชิ้น ของ '+n+' รายการ'+(noP?' · <b style="display:inline;font-size:13px">ไม่รวม '+noP+' รายการ</b>ที่มีของแต่ยังไม่มีราคา':'')}
-function lowItems(){const r=p=>p.qty/((p.min!=null?p.min:2)||1);return parts.filter(p=>stat(p)[0]==="low").sort((a,b)=>r(a)-r(b)||a.code.localeCompare(b.code))}
+function lowItems(){const r=p=>p.qty/((p.min!=null?p.min:2)||1);return parts.filter(p=>p.min!=null&&p.max!=null&&stat(p)[0]==="low").sort((a,b)=>r(a)-r(b)||a.code.localeCompare(b.code))}
 function lowCount(){const b=$("#lowb");if(b)b.textContent="⚠ รายการใกล้หมด ("+lowItems().length+")";const a=$("#allb");if(a)a.textContent="📋 แสดงทุกรายการ ("+parts.length+")"}
 function showLow(on){if(on){allMode=false;$("#allb").setAttribute("aria-pressed","false");$("#allMore").hidden=true}lowMode=on;$("#lowb").setAttribute("aria-pressed",on);$("#lowSum").hidden=!on;
- if(on){badge={};$("#q").value="";const L=lowItems();$("#lowSum").textContent="ใกล้หมด "+L.length+" รายการ (คงเหลือ 1 ถึงค่า Min) เรียงจากใกล้หมดที่สุด";render(L.map(p=>({p})),"ไม่มีรายการที่ใกล้หมด")}else showText()}
+ if(on){badge={};$("#q").value="";const L=lowItems();$("#lowSum").textContent="ใกล้หมด "+L.length+" รายการ (คงเหลือ 1 ถึงค่า Min เฉพาะรายการที่มีค่า Min/Max) เรียงจากใกล้หมดที่สุด";render(L.map(p=>({p})),"ไม่มีรายการที่ใกล้หมด")}else showText()}
 $("#lowb").onclick=()=>showLow(!lowMode);
 function showAll(on){allMode=on;$("#allb").setAttribute("aria-pressed",on);
  if(on){lowMode=false;$("#lowb").setAttribute("aria-pressed","false");badge={};$("#q").value="";
