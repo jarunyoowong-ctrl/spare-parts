@@ -98,7 +98,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 <input id="phc" type="file" accept="image/*" capture="environment" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const BASE=[],BASE_DATE="",VER="SCAL-BPL Inventory Ver.027",VER_DATE="13/12/2026";
+const BASE=[],BASE_DATE="",VER="SCAL-BPL Inventory Ver.028",VER_DATE="13/12/2026";
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let parts=[],mode="text",shown=[],badge={},open=null,lib={},photoMap,admin=false,made=[],phCode=null,prev={},lowMode=false,allMode=false,allN=100,overMode=false,fMode="",MACH=new Map(),MODEL=new Map(),DS="MT",MTP=[],CSP=[],INFO={MT:"",CS:""};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -228,26 +228,28 @@ function setInfo(k,t){INFO[k]=t;if(DS===k){const e=$("#info");if(e)e.textContent
 function setCS(rows,sd,note){CSP=rows.map(r=>({code:r.code,name:r.name,status:r.status,unit:r.unit,qty:r.qty,min:r.min,max:r.max,cost:r.cost,loc:r.loc,model:r.model,po:r.po==null?null:r.po,mach:"",machs:[],c:norm(r.code),n:norm(r.name)}));
  setInfo("CS",CSP.length+" รายการ · ยอด Stock อัปเดตล่าสุด "+(sd||"ไม่ระบุ")+(note||""));if(DS==="CS")applyDS()}
 const SHEET_CS_STOCK="https://docs.google.com/spreadsheets/d/e/2PACX-1vSoDSFta22b3OktYzCEsyjVZ9iW4ZHnhJnSQ7gGnQxknHLAtE8nzFLAsxOESqsw326f7r6qtCIxouS9/pub?gid=553313453&single=true&output=csv";
+function findStamp(all,upto){for(let r=0;r<Math.min(upto,all.length);r++){const row=all[r];for(let k=0;k<row.length;k++){if(/stock\s*date/i.test(String(row[k]||""))){const m=DRX.exec(String(row[k]))||DRX.exec(String(row[k+1]||""))||DRX.exec(String((all[r+1]||[])[k]||""));if(m)return m[0]}}}return""}
 async function liveCS(){const[a,b]=await Promise.allSettled([getCsv(SHEET_CS),getCsv(SHEET_CS_STOCK)]);
- try{if(a.status!=="fulfilled"&&b.status!=="fulfilled")throw new Error("โหลดทั้งสองชีตไม่ได้");
-  const M=new Map();let sd="",nl=0,ns=0;
-  if(a.status==="fulfilled"){const all=a.value,h=all.findIndex(x=>x.some(c=>/^\s*item number\s*$/i.test(c)));
-   if(h>=0){const H=all[h].map(c=>cl(c).toLowerCase()),ix=n=>H.indexOf(n),ic=ix("item number"),inm=ix("item name"),it=H.findIndex(c=>c==="tpye"||c==="type"),iu=ix("unit"),isk=ix("stock"),imn=ix("minimum"),imx=ix("maximum"),ico=ix("cost"),il=ix("location2"),imd=ix("model");
-    for(const x of all.slice(0,h)){for(const c of x){const m=DRX.exec(String(c||""));if(m){sd=m[0];break}}if(sd)break}
-    const z=v=>{v=cl(v);return v==="0"||v==="-"?"":v};
-    for(const x of all.slice(h+1)){const c=cl(x[ic]);if(!/^CS-?\d/i.test(c))continue;nl++;
-     M.set(c.toUpperCase(),{code:c,name:cl(x[inm]),status:it>=0?cl(x[it]):"",unit:iu>=0?z(x[iu]):"",qty:isk>=0?(num(x[isk])||0):null,min:imn>=0?num(x[imn]):null,max:imx>=0?num(x[imx]):null,cost:ico>=0?num(x[ico]):null,loc:il>=0?z(x[il]):"",model:imd>=0?z(x[imd]):"",po:null})}}}
+ try{if(a.status!=="fulfilled")throw new Error("โหลดชีตรายการ CS (INVENTORY CONTROL) ไม่สำเร็จ");
+  const M=new Map();let sdL="",sdS="",nl=0,ns=0,extra=0;
+  {const all=a.value,h=all.findIndex(x=>x.some(c=>/^\s*item number\s*$/i.test(c)));if(h<0)throw new Error("ไม่พบหัวตารางในชีตรายการ CS");
+   const H=all[h].map(c=>cl(c).toLowerCase()),ix=n=>H.indexOf(n),ic=ix("item number"),inm=ix("item name"),it=H.findIndex(c=>c==="tpye"||c==="type"),iu=ix("unit"),isk=ix("stock"),imn=ix("minimum"),imx=ix("maximum"),ico=ix("cost"),il=ix("location2"),imd=ix("model");
+   sdL=findStamp(all,h);if(!sdL){for(const x of all.slice(0,h)){for(const c of x){const m=DRX.exec(String(c||""));if(m){sdL=m[0];break}}if(sdL)break}}
+   const z=v=>{v=cl(v);return v==="0"||v==="-"?"":v};
+   for(const x of all.slice(h+1)){const c=cl(x[ic]);if(!/^CS-?\d/i.test(c))continue;nl++;
+    M.set(c.toUpperCase(),{code:c,name:cl(x[inm]),status:it>=0?cl(x[it]):"",unit:iu>=0?z(x[iu]):"",qty:isk>=0?(num(x[isk])||0):null,min:imn>=0?num(x[imn]):null,max:imx>=0?num(x[imx]):null,cost:ico>=0?num(x[ico]):null,loc:il>=0?z(x[il]):"",model:imd>=0?z(x[imd]):"",po:null})}}
   if(b.status==="fulfilled"){const all=b.value,h=all.findIndex(x=>x.some(c=>/^\s*item number\s*$/i.test(c)));
-   if(h>=0){const H=all[h].map(c=>cl(c).toLowerCase()),ic=H.indexOf("item number"),inm=H.indexOf("item name"),ipi=H.indexOf("physical inventory"),ipo=H.indexOf("ordered in total"),S=new Map();
-    for(const x of all.slice(h+1)){const c=cl(x[ic]);if(!/^CS-?\d/i.test(c))continue;const k=c.toUpperCase(),o=S.get(k)||{code:c,name:cl(x[inm]),pi:0,po:0};
+   if(h>=0){const H=all[h].map(c=>cl(c).toLowerCase()),ic=H.indexOf("item number"),ipi=H.indexOf("physical inventory"),ipo=H.indexOf("ordered in total"),S=new Map();
+    sdS=findStamp(all,Math.max(h,3));
+    for(const x of all.slice(h+1)){const c=cl(x[ic]);if(!/^CS-?\d/i.test(c))continue;const k=c.toUpperCase(),o=S.get(k)||{pi:0,po:0};
      o.pi+=ipi>=0?(num(x[ipi])||0):0;o.po+=ipo>=0?(num(x[ipo])||0):0;S.set(k,o)}
     ns=S.size;
-    for(const[k,v]of S){const o=M.get(k)||{code:v.code,name:v.name,status:"",unit:"",min:null,max:null,cost:null,loc:"",model:""};o.qty=v.pi;o.po=v.po>0?v.po:null;M.set(k,o)}}}
+    for(const[k,v]of S){const o=M.get(k);if(!o){extra++;continue}o.qty=v.pi;o.po=v.po>0?v.po:null}}}
   const rows=[...M.values()];if(rows.length<50)throw new Error("แถวน้อยเกินไป");
-  const note=a.status!=="fulfilled"?" · ⚠ โหลดชีตรายการ CS ไม่สำเร็จ":b.status!=="fulfilled"?" · ⚠ โหลดชีตยอดคงเหลือ CS ไม่สำเร็จ (ใช้ยอด Stock จากชีตรายการ)":"";
-  if(!note)ls.set("live_cs_v2",{rows,sd,t:Date.now()});setCS(rows,sd,note);
-  {const d=$("#diagCS");if(d)d.textContent="ตรวจสอบ CS: ชีตรายการ "+(a.status==="fulfilled"?nl+" แถว":"โหลดไม่ได้")+" · ชีตยอดคงเหลือ "+(b.status==="fulfilled"?ns+" แถว":"โหลดไม่ได้")+" · วันที่ Stock: "+(sd||"ไม่พบ")}}
- catch(e){const c=ls.get("live_cs_v2");if(c)setCS(c.rows,c.sd," · ออฟไลน์ ใช้ข้อมูลที่โหลดไว้ล่าสุด");else setInfo("CS","โหลดข้อมูล CS จาก Google Sheets ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วกดรีเฟรชข้อมูล");{const d=$("#diagCS");if(d)d.textContent="ตรวจสอบ CS: โหลดไม่สำเร็จ ("+(e&&e.message||e)+")"}}}
+  const sd=sdS||sdL,note=b.status!=="fulfilled"?" · ⚠ โหลดชีตยอดคงเหลือ CS ไม่สำเร็จ (ใช้ยอด Stock จากชีตรายการ)":"";
+  if(!note)ls.set("live_cs_v3",{rows,sd,t:Date.now()});setCS(rows,sd,note);
+  {const d=$("#diagCS");if(d)d.textContent="ตรวจสอบ CS: ชีตรายการ "+nl+" แถว · ชีตยอดคงเหลือ "+(b.status==="fulfilled"?ns+" แถว (ไม่อยู่ในชีตรายการ "+extra+" แถว ไม่นำมาแสดง)":"โหลดไม่ได้")+" · วันที่ Stock: "+(sd||"ไม่พบ")+(sd?(sdS?" (จากชีตยอดคงเหลือ)":" (จากชีตรายการ)"):"")}}
+ catch(e){const c=ls.get("live_cs_v3");if(c)setCS(c.rows,c.sd," · ออฟไลน์ ใช้ข้อมูลที่โหลดไว้ล่าสุด");else setInfo("CS","โหลดข้อมูล CS จาก Google Sheets ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วกดรีเฟรชข้อมูล");{const d=$("#diagCS");if(d)d.textContent="ตรวจสอบ CS: โหลดไม่สำเร็จ ("+(e&&e.message||e)+")"}}}
 function setDS(d){DS=d==="CS"?"CS":"MT";ls.set("ds_v1",DS);const cs=DS==="CS";
  document.querySelectorAll(".ds").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ds===DS));
  $("#ttl").textContent=cs?"ค้นหาวัสดุสิ้นเปลือง · CS Code และสต็อก":"ค้นหาอะไหล่ · MT Code และสต็อก";
@@ -260,7 +262,7 @@ document.querySelectorAll(".ds").forEach(b=>b.onclick=()=>{if(b.dataset.ds!==DS)
 $("#upx").hidden=true;$("#rst").hidden=true;
 {const b=document.createElement("button");b.className="btn alt";b.textContent="รีเฟรชข้อมูล";b.onclick=()=>{live();liveCS()};$("#upx").parentNode.prepend(b)}
 ls.del("live_v1");ls.del("live_v2");ls.del("live_v3");ls.del("live_v4");ls.del("live_v5");ls.del("live_v6");{const c=ls.get("live_v7");if(c)setLive(c.rows,c.sd,"",c.src)}
-ls.del("live_cs_v1");{const c=ls.get("live_cs_v2");if(c)setCS(c.rows,c.sd)}
+ls.del("live_cs_v1");ls.del("live_cs_v2");{const c=ls.get("live_cs_v3");if(c)setCS(c.rows,c.sd)}
 
 const GH="https://api.github.com/repos/jarunyoowong-ctrl/spare-parts/git/trees/main:photos";
 const ghH=()=>{const t=admin&&ls.get("gh_token");return t?{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"}:{Accept:"application/vnd.github+json"}};
