@@ -101,7 +101,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 <input id="phc" type="file" accept="image/*" capture="environment" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const BASE=[],BASE_DATE="",VER="SCAL-BPL Inventory Ver.032",VER_DATE="13/12/2026";
+const BASE=[],BASE_DATE="",VER="SCAL-BPL Inventory Ver.033",VER_DATE="13/12/2026";
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let parts=[],mode="text",shown=[],badge={},open=null,lib={},photoMap,admin=false,made=[],phCode=null,prev={},lowMode=false,allMode=false,allN=100,overMode=false,mgr=false,fMode="",MACH=new Map(),MODEL=new Map(),DS="MT",MTP=[],CSP=[],INFO={MT:"",CS:""};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -378,19 +378,19 @@ function showAll(on){allMode=on;$("#allb").setAttribute("aria-pressed",on);
 $("#allb").onclick=()=>{if(!allMode)allN=100;showAll(!allMode)};
 $("#allMore").onclick=()=>{allN+=100;showAll(true)};
 const FT={out:["หมดสต็อก","คงเหลือ 0"],po:["กำลัง PO","มีจำนวนสั่งซื้อค้างอยู่"],noprice:["มีของแต่ไม่มีราคา","ไม่ถูกรวมในมูลค่าคงคลัง"],packchk:["ชื่อระบุจำนวนต่อแพ็ค แต่หน่วยไม่ใช่ PK/PACK","ตรวจว่าราคาเป็นต่อแพ็คหรือต่อชิ้น"]};
-function filterItems(k){const f=k==="out"?p=>p.qty==null||p.qty<=0:k==="po"?p=>p.po>0:k==="packchk"?p=>packOfName(p.name)>1&&!PACKU.test(p.unit||"")&&!(p.pack>1):p=>p.qty>0&&!(p.cost>0);
+function filterItems(k){const f=k==="out"?p=>p.qty==null?(p.min>0||p.max>0):p.qty<=0:k==="po"?p=>p.po>0:k==="packchk"?p=>packOfName(p.name)>1&&!PACKU.test(p.unit||"")&&!(p.pack>1):p=>p.qty>0&&!(p.cost>0);
  return parts.filter(f).sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}))}
 function showFilter(k,on){
  if(on){lowMode=false;allMode=false;overMode=false;["#lowb","#allb","#overb"].forEach(x=>$(x).setAttribute("aria-pressed","false"));$("#allMore").hidden=true;if(!$("#chk").hidden)showChk(false);if(!$("#dash").hidden)showDash(false)}
  fMode=on?k:"";$("#lowSum").hidden=!on;
- if(on){badge={};$("#q").value="";const L=filterItems(k);const nA=k==="out"?L.filter(p=>p.qty==null).length:0;$("#lowSum").textContent=FT[k][0]+" "+L.length+" รายการ ("+(k==="out"?"คงเหลือ 0: "+(L.length-nA)+" · ไม่มียอด: "+nA:FT[k][1])+")"+(L.length>300?" · แสดง 300 รายการแรก":"");render(L.slice(0,300).map(p=>({p})),"ไม่มีรายการ")}else showText()}
+ if(on){badge={};$("#q").value="";const L=filterItems(k);const nA=k==="out"?L.filter(p=>p.qty==null).length:0;$("#lowSum").textContent=FT[k][0]+" "+L.length+" รายการ ("+(k==="out"?"คงเหลือ 0: "+(L.length-nA)+" · ไม่มียอด: "+nA+" เฉพาะที่มี Min/Max มากกว่า 0":FT[k][1])+")"+(L.length>300?" · แสดง 300 รายการแรก":"");render(L.slice(0,300).map(p=>({p})),"ไม่มีรายการ")}else showText()}
 function dashRender(){const el=$("#dash"),P=parts,n=P.length,tok=money();
  if(!n){el.innerHTML='<div class="dcard">ยังไม่มีข้อมูล รอโหลดสักครู่แล้วกดรีเฟรชข้อมูล</div>';return}
  const fm=v=>"฿"+Math.round(v).toLocaleString("th-TH"),fq=v=>(+v.toFixed(2)).toLocaleString("th-TH"),sumVal=A=>A.reduce((s,p)=>s+(p.qty>0&&p.cost>0?p.qty*p.cost:0),0);
  const st={ok:0,low:0,out:0,nomm:0,na:0},cats={mv:{l:"Moving",n:0,v:0},nm:{l:"Non move",n:0,v:0},cn:{l:"Cancel Use",n:0,v:0},ot:{l:"ไม่ระบุ",n:0,v:0}};
- let val=0,noP=0,po=0,ph=0,packN=0;const nmList=[];
+ let val=0,noP=0,po=0,ph=0,packN=0,naM=0;const nmList=[];
  for(const p of P){const v=p.qty>0&&p.cost>0?p.qty*p.cost:0;val+=v;if(p.qty>0&&!(p.cost>0))noP++;
-  if(p.qty==null)st.na++;else if(p.qty<=0)st.out++;else if(p.min==null||p.max==null)st.nomm++;else if(stat(p)[0]==="low")st.low++;else st.ok++;
+  if(p.qty==null){st.na++;if(p.min>0||p.max>0)naM++}else if(p.qty<=0)st.out++;else if(p.min==null||p.max==null)st.nomm++;else if(stat(p)[0]==="low")st.low++;else st.ok++;
   const t=p.status||"",k=/^cancel/i.test(t)?"cn":/non\s*move/i.test(t)?"nm":/moving/i.test(t)?"mv":"ot";cats[k].n++;cats[k].v+=v;if(k==="nm"&&v>0)nmList.push(p);
   if(p.po>0)po++;if(packOfName(p.name)>1&&!PACKU.test(p.unit||"")&&!(p.pack>1))packN++;if(photoMap&&(photoMap[p.code.toUpperCase()]||[]).length)ph++}
  const over=overItems(),exU=over.reduce((s,p)=>s+(p.qty-p.max),0),exV=over.reduce((s,p)=>s+(p.cost>0?(p.qty-p.max)*p.cost:0),0),low=lowItems();
@@ -402,7 +402,7 @@ function dashRender(){const el=$("#dash"),P=parts,n=P.length,tok=money();
  const maxV=Math.max(1,...Object.values(cats).map(c=>tok?c.v:c.n));
  const both=sumVal(MTP)+sumVal(CSP);
  let h=`<div class="dcard"><b>📊 Dashboard · ${DS==="CS"?"วัสดุสิ้นเปลือง CS":"อะไหล่ MT"}</b><p class="hint" style="margin:0">${esc(INFO[DS]||"")}</p>${tok?`<p class="hint" style="margin:6px 0 0">มูลค่ารวมทั้งสองชุด <b>${fm(both)}</b> (MT ${fm(sumVal(MTP))} · CS ${fm(sumVal(CSP))})</p>`:lock}</div>`;
- h+=`<div class="dcard"><div class="kpis">${kpi("จำนวนรายการ",fq(n),"all")}${tok?kpi("มูลค่าคงคลัง",fm(val)):kpi("มูลค่าคงคลัง","🔒")}${kpi("ใกล้หมด",fq(low.length),"low")}${kpi("หมดสต็อก (รวมไม่มียอด)",fq(st.out+st.na),"out")}${kpi("เกิน Max",fq(over.length),"over")}${kpi("กำลัง PO (รายการ)",fq(po),"po")}${kpi("มีรูปแล้ว",ph+" / "+n+" ("+pct(ph)+")","photo")}${kpi("มีของแต่ไม่มีราคา",fq(noP),"noprice")}${kpi("ชื่อระบุแพ็ค ตรวจราคา",fq(packN),"packchk")}</div></div>`;
+ h+=`<div class="dcard"><div class="kpis">${kpi("จำนวนรายการ",fq(n),"all")}${tok?kpi("มูลค่าคงคลัง",fm(val)):kpi("มูลค่าคงคลัง","🔒")}${kpi("ใกล้หมด",fq(low.length),"low")}${kpi("หมดสต็อก (รวมไม่มียอด)",fq(st.out+naM),"out")}${kpi("เกิน Max",fq(over.length),"over")}${kpi("กำลัง PO (รายการ)",fq(po),"po")}${kpi("มีรูปแล้ว",ph+" / "+n+" ("+pct(ph)+")","photo")}${kpi("มีของแต่ไม่มีราคา",fq(noP),"noprice")}${kpi("ชื่อระบุแพ็ค ตรวจราคา",fq(packN),"packchk")}</div></div>`;
  h+=`<div class="dcard"><b>สถานะสต็อก</b><div class="sbar">${seg.filter(s=>s[1]>0).map(s=>`<i style="flex:${s[1]};background:${s[2]}" title="${s[0]} ${s[1]}"></i>`).join("")}</div><div class="leg">${seg.map(s=>`<span style="--c:${s[2]}">${s[0]} ${fq(s[1])} (${pct(s[1])})</span>`).join("")}</div></div>`;
  h+=`<div class="dcard"><b>แยกตามประเภท (Status)${tok?" · มูลค่า":""}</b>${Object.values(cats).filter(c=>c.n>0).map(c=>`<div class="tb"><span>${c.l}</span><i style="width:${Math.max(2,Math.round((tok?c.v:c.n)/maxV*100))}%"></i><span class="dr">${fq(c.n)} รายการ${tok?" · "+fm(c.v):""}</span></div>`).join("")}</div>`;
  h+=list("⚠ ใกล้หมด เร่งด่วนที่สุด 10 รายการ",low,p=>`${p.qty}/${p.min}${p.unit?" "+esc(p.unit):""}`,"ไม่มีรายการที่ใกล้หมด");
